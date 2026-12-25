@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="google-site-verification" content="xi2PV0D-QgfRsvDFLw3sbYO6Nj1CB2cHn-QL6E5fUI0" />
+    <title>مترو ماركت - Cairo Metro Market | سوق القاهرة عبر المترو</title>
+    <meta name="description" content="مترو ماركت (Cairo Metro Market) — سوق القاهرة عبر المترو لبيع وشراء المنتجات عند محطات المترو وحساب المسار وسعر التذكرة.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://cairometromarket-net.netlify.app/">
+    <meta property="og:title" content="مترو ماركت - Cairo Metro Market">
+    <meta property="og:description" content="سوق القاهرة عبر المترو • بيع واشتري عند محطتك.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://cairometromarket-net.netlify.app/">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        select {
+            pointer-events: auto !important;
+            cursor: pointer;
+            position: relative;
+            z-index: 10;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .fade-in { animation: fadeIn 0.25s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[120] flex flex-col gap-2 max-w-xs sm:max-w-sm w-full px-4 pointer-events-none"></div>
+
+    <!-- OFFLINE / CONNECTION ERROR GATE -->
+    <div id="offline-gate" class="fixed inset-0 z-[90] hidden bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 text-center fade-in border border-red-100">
+            <div class="w-20 h-20 rounded-2xl bg-red-50 text-red-600 border border-red-200 flex items-center justify-center text-4xl mx-auto mb-4 relative">
+                <i class="fa-solid fa-wifi"></i>
+                <span class="absolute -bottom-1 -left-1 w-7 h-7 rounded-full bg-red-600 text-white text-xs flex items-center justify-center shadow">
+                    <i class="fa-solid fa-xmark"></i>
+                </span>
+            </div>
+            <h2 class="text-2xl font-black text-slate-900 mb-2">حدث خطأ</h2>
+            <p id="offline-gate-message" class="text-sm text-slate-600 leading-relaxed mb-5">
+                مفيش نت! لازم يتوصل بالنت عشان يقدر يفتح ويتصل بسيرفرات Supabase.
+            </p>
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs text-slate-600 mb-5 flex items-center justify-between">
+                <span class="font-bold flex items-center gap-1.5"><i class="fa-solid fa-server text-blue-600"></i> السيرفر:</span>
+                <span dir="ltr" class="font-mono text-[11px]">ecgcveeeqtxkbaupojgx.supabase.co</span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <button type="button" onclick="retrySupabaseConnection()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>إعادة المحاولة الآن</span>
+                </button>
+                <button type="button" onclick="openCloudSetupModal()" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm transition cursor-pointer">
+                    إعدادات الربط
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. SIGN-IN SCREEN -->
+    <div id="auth-screen" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 fade-in my-auto relative">
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-emerald-500 text-white text-3xl shadow-lg mb-4">
+                    <i class="fa-solid fa-train-subway"></i>
+                </div>
+                <h1 class="text-3xl font-extrabold text-slate-900">مترو ماركت</h1>
+                <p class="text-slate-500 mt-1 text-sm sm:text-base">سوق القاهرة عبر المترو • بيع واشتري عند محطتك</p>
+            </div>
+
+            <div id="auto-resume-banner" class="hidden mb-4 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <span id="auto-resume-text" class="text-xs font-bold text-blue-900 truncate">حسابك جاهز</span>
+                <button type="button" onclick="resumeSavedProfileNow()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-extrabold shrink-0 cursor-pointer">
+                    دخول فوري
+                </button>
+            </div>
+            <form id="auth-form" class="space-y-4">
+                <div>
+                    <label for="auth-name" class="block text-sm font-bold text-slate-700 mb-1.5">الاسم الكامل</label>
+                    <div class="relative">
+                        <i class="fa-regular fa-user absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
+                        <input type="text" id="auth-name" required placeholder="مثال: علي أحمد"
+                            class="w-full pr-10 pl-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="auth-phone" class="block text-sm font-bold text-slate-700 mb-1.5">رقم الموبايل (مصري)</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-phone absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
+                        <input type="tel" id="auth-phone" required placeholder="01012345678" pattern="^01[0125][0-9]{8}$"
+                            class="w-full pr-10 pl-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition text-right text-sm" dir="ltr">
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">الرقم ده هيظهر في إعلاناتك عشان المشترين يتواصلوا معاك ويحمى حسابك من أي حذف.</p>
+                </div>
+
+                <div>
+                    <label for="auth-station" class="block text-sm font-bold text-slate-700 mb-1.5">أقرب محطة مترو ليك</label>
+                    <select id="auth-station" required
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none transition bg-white text-slate-900 font-bold text-sm">
+                    </select>
+                </div>
+
+                <div id="device-lock-notice" class="hidden rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900 font-bold">
+                    <i class="fa-solid fa-shield-check ml-1 text-emerald-600"></i>
+                    <span id="device-lock-text">هذا الجهاز مرتبط بحسابك الأصلي ولا يمكن إنشاء حساب آخر منه.</span>
+                </div>
+                <button type="submit"
+                    class="w-full bg-gradient-to-l from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-lg hover:shadow-xl transition transform active:scale-[0.98] flex items-center justify-center gap-2 text-base cursor-pointer">
+                    <span>إنشاء الحساب والدخول</span>
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-center gap-4 text-[11px] font-bold text-slate-500">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> الخط الأول</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-600"></span> الخط الثاني</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> الخط الثالث</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. MAIN APPLICATION -->
+    <div id="main-app" class="hidden flex-1 flex flex-col">
+
+        <!-- Sticky Header -->
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16 sm:h-20 gap-2 sm:gap-4">
+
+                    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                        <a href="#" onclick="event.preventDefault(); resetFilters();" class="flex items-center gap-2 shrink-0">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-emerald-500 text-white flex items-center justify-center text-xl shadow">
+                                <i class="fa-solid fa-train-subway"></i>
+                            </div>
+                            <div class="hidden sm:block">
+                                <h1 class="text-lg font-black text-slate-900 leading-none">مترو ماركت</h1>
+                                <span class="text-[11px] font-bold text-emerald-600">سوق القاهرة عبر المترو</span>
+                            </div>
+                        </a>
+
+                        <div class="flex items-center gap-2 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200 max-w-[195px] sm:max-w-none">
+                            <i class="fa-solid fa-location-dot text-emerald-600 text-sm shrink-0"></i>
+                            <div class="flex flex-col leading-tight min-w-0">
+                                <span id="header-user-name" class="text-[11px] font-bold text-slate-500 truncate">مستخدم</span>
+                                <select id="header-station-select" onchange="changeUserStation(this.value)" title="تغيير محطة المترو"
+                                    class="bg-transparent text-xs sm:text-sm font-extrabold text-slate-900 outline-none truncate max-w-[105px] sm:max-w-[150px]">
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="button" id="cloud-status-badge" onclick="openCloudSetupModal()" title="إعدادات اتصال Supabase Cloud"
+                            class="hidden sm:inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 cursor-pointer hover:opacity-90 transition">
+                            <i class="fa-solid fa-cloud-slash"></i>
+                            <span id="cloud-status-text">Supabase: بانتظار الربط</span>
+                        </button>
+
+                        <div class="hidden md:flex items-center gap-1.5 bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0">
+                            <i class="fa-solid fa-tags"></i>
+                            <span id="header-ads-count">0</span>
+                            <span>إعلان</span>
+                        </div>
+                    </div>
+
+                    <div class="hidden lg:flex flex-1 max-w-md mx-2">
+                        <div class="relative w-full">
+                            <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
+                            <input type="text" id="search-input" oninput="renderListings()" placeholder="ابحث عن منتج، محطة، أو رقم هاتف..."
+                                class="w-full pr-10 pl-4 py-2.5 rounded-full bg-slate-100 border border-transparent focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition text-sm">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" id="mobile-cloud-btn" onclick="openCloudSetupModal()" title="إعدادات Supabase Cloud"
+                            class="sm:hidden w-9 h-9 rounded-full bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center transition cursor-pointer">
+                            <i class="fa-solid fa-wifi text-sm"></i>
+                        </button>
+                        <button type="button" onclick="logoutUser()" title="تسجيل الخروج / تغيير الحساب"
+                            class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 border border-slate-200 flex items-center justify-center transition cursor-pointer">
+                            <i class="fa-solid fa-right-from-bracket text-sm"></i>
+                        </button>
+                        <button type="button" onclick="openSellModal()"
+                            class="bg-gradient-to-l from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold px-3 sm:px-5 py-2 sm:py-2.5 rounded-full shadow-md hover:shadow-lg transition transform active:scale-95 flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer">
+                            <i class="fa-solid fa-plus-circle text-base"></i>
+                            <span>بيع / أضف إعلان</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pb-3 flex items-center gap-2 lg:hidden">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
+                        <input type="text" id="search-input-mobile" oninput="syncSearch(this.value)" placeholder="ابحث عن منتج أو محطة..."
+                            class="w-full pr-10 pl-4 py-2 rounded-full bg-slate-100 border border-slate-200 focus:bg-white focus:border-blue-500 outline-none transition text-sm">
+                    </div>
+                    <div class="md:hidden bg-blue-50 text-blue-700 border border-blue-200 px-3 py-2 rounded-full text-xs font-extrabold shrink-0">
+                        <span id="mobile-ads-count">0</span> إعلان
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Sponsor Banner Strip -->
+        <section class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4">
+            <div class="rounded-2xl border-2 border-dashed border-amber-300 bg-gradient-to-l from-amber-50 via-white to-orange-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-bullhorn"></i>
+                    </span>
+                    <div>
+                        <div class="text-xs font-black text-amber-900">منطقة إعلانات الرعاة</div>
+                        <div class="text-[11px] text-slate-600">يُدرج إعلان راعي تلقائياً بعد كل 5 إعلانات أشخاص في الشبكة.</div>
+                    </div>
+                </div>
+                <span class="text-[11px] font-extrabold bg-amber-100 text-amber-800 px-3 py-1 rounded-full">مساحة متاحة للرعاية</span>
+            </div>
+        </section>
+
+        <!-- Category Filters -->
+        <section class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 pb-2">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2" id="category-filters">
+                <button type="button" data-cat="الكل" class="cat-pill active whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition bg-slate-900 text-white shadow-sm cursor-pointer">الكل</button>
+                <button type="button" data-cat="موبايلات" class="cat-pill whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer"><i class="fa-solid fa-mobile-screen-button ml-1 text-blue-600"></i> موبايلات</button>
+                <button type="button" data-cat="لابتوب وكمبيوتر" class="cat-pill whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer"><i class="fa-solid fa-laptop ml-1 text-indigo-600"></i> لابتوب وكمبيوتر</button>
+                <button type="button" data-cat="ألعاب" class="cat-pill whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer"><i class="fa-solid fa-gamepad ml-1 text-purple-600"></i> ألعاب</button>
+                <button type="button" data-cat="إلكترونيات" class="cat-pill whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer"><i class="fa-solid fa-headphones ml-1 text-cyan-600"></i> إلكترونيات</button>
+                <button type="button" data-cat="ملابس" class="cat-pill whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer"><i class="fa-solid fa-shirt ml-1 text-pink-600"></i> ملابس</button>
+                <button type="button" data-cat="عربيات" class="cat-pill whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer"><i class="fa-solid fa-car ml-1 text-red-600"></i> عربيات</button>
+                <button type="button" data-cat="أخرى" class="cat-pill whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer"><i class="fa-solid fa-box-open ml-1 text-amber-600"></i> أخرى</button>
+            </div>
+        </section>
+
+        <!-- Main Listings Area -->
+        <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4 flex-1">
+            <div id="listings-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+
+            <div id="empty-state" class="text-center py-16 px-4 bg-white rounded-3xl border border-slate-200 shadow-sm mt-2">
+                <div class="w-20 h-20 bg-orange-50 text-orange-500 rounded-full flex items-center justify-center mx-auto text-3xl mb-4 border border-orange-100">
+                    <i class="fa-solid fa-store-slash"></i>
+                </div>
+                <h2 id="empty-title" class="text-xl font-black text-slate-800">لا توجد إعلانات حالياً — كن أول من يضيف إعلاناً في مترو ماركت!</h2>
+                <p id="empty-desc" class="text-slate-500 text-sm sm:text-base mt-2 max-w-md mx-auto">
+                    اعرض منتجك في ثواني وحدد محطة المترو القريبة منك، وهيظهر للمشترين مع حاسبة مسار المترو وسعر التذكرة.
+                </p>
+                <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    <button type="button" onclick="openSellModal()"
+                        class="px-6 py-3 bg-gradient-to-l from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white rounded-xl text-sm font-extrabold shadow-md hover:shadow-lg transition transform active:scale-95 flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-plus-circle"></i>
+                        <span>أضف أول إعلان</span>
+                    </button>
+                    <button type="button" id="empty-reset-btn" onclick="resetFilters()"
+                        class="hidden px-5 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-bold transition cursor-pointer">
+                        عرض كل الإعلانات
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500 font-medium">
+                <p>مترو ماركت © 2026 — سوق القاهرة عبر المترو • جميع الحقوق محفوظة</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- 3. ADD AD MODAL -->
+    <div id="sell-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 fade-in my-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-xl font-black text-slate-900">إضافة إعلان جديد</h3>
+                    <p class="text-xs text-slate-500">يُنشر إعلانك مباشرة إلى قاعدة بيانات Supabase العامة لكي يراه الجميع</p>
+                </div>
+                <button type="button" onclick="closeSellModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="sell-form" class="space-y-4">
+                <div>
+                    <label for="sell-title" class="block text-xs font-bold text-slate-700 mb-1">اسم المنتج</label>
+                    <input type="text" id="sell-title" required placeholder="مثال: آيفون 13 أو بلايستيشن 4"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 outline-none text-sm">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="sell-category" class="block text-xs font-bold text-slate-700 mb-1">القسم</label>
+                        <select id="sell-category" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 outline-none bg-white text-sm font-medium">
+                            <option value="موبايلات">موبايلات</option>
+                            <option value="لابتوب وكمبيوتر">لابتوب وكمبيوتر</option>
+                            <option value="ألعاب">ألعاب</option>
+                            <option value="إلكترونيات">إلكترونيات</option>
+                            <option value="ملابس">ملابس</option>
+                            <option value="عربيات">عربيات</option>
+                            <option value="أخرى">أخرى</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="sell-price" class="block text-xs font-bold text-slate-700 mb-1">السعر (ج.م)</label>
+                        <input type="number" id="sell-price" required min="1" placeholder="مثال: 4500"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 outline-none text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="sell-station" class="block text-xs font-bold text-slate-700 mb-1">محطة المترو للمقابلة</label>
+                    <select id="sell-station" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none bg-white text-sm font-bold"></select>
+                </div>
+
+                <div>
+                    <label for="sell-desc" class="block text-xs font-bold text-slate-700 mb-1">الوصف والتفاصيل</label>
+                    <textarea id="sell-desc" rows="3" required placeholder="اكتب حالة المنتج والملحقات وأي ملاحظات للمشتري..."
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 outline-none text-sm resize-none"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">صورة المنتج</label>
+                    <div class="flex items-center gap-3">
+                        <div id="image-preview-box" class="w-20 h-20 rounded-xl bg-slate-100 border border-dashed border-slate-300 flex flex-col items-center justify-center overflow-hidden shrink-0">
+                            <i class="fa-regular fa-image text-2xl text-slate-400"></i>
+                            <span class="text-[10px] text-slate-400 mt-1">معاينة</span>
+                        </div>
+                        <div class="flex-1">
+                            <input type="file" id="sell-image" accept="image/*" onchange="handleImageUpload(event)"
+                                class="block w-full text-xs text-slate-500 file:ml-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
+                            <p class="text-[11px] text-slate-400 mt-1">اختياري — لو لم ترفع صورة سيتم وضع صورة افتراضية.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" id="sell-submit-btn" class="flex-1 bg-gradient-to-l from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold py-3 rounded-xl shadow-md transition cursor-pointer">
+                        نشر الإعلان
+                    </button>
+                    <button type="button" onclick="closeSellModal()" class="px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition cursor-pointer">
+                        إلغاء
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. DETAILS & METRO ROUTE MODAL -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden fade-in my-auto">
+            <div class="relative h-56 sm:h-64 bg-slate-900">
+                <img id="detail-img" src="" alt="Product" class="w-full h-full object-cover">
+                <button type="button" onclick="closeDetailModal()" class="absolute top-4 left-4 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-800 flex items-center justify-center shadow-lg transition cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <span id="detail-category" class="absolute bottom-4 right-4 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow"></span>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-5">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h3 id="detail-title" class="text-2xl font-black text-slate-900"></h3>
+                        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600 mt-2">
+                            <span><i class="fa-regular fa-user text-slate-400 ml-1"></i> البائع: <strong id="detail-owner-name" class="text-slate-900"></strong></span>
+                            <span><i class="fa-solid fa-location-dot text-emerald-600 ml-1"></i> المحطة: <strong id="detail-station" class="text-emerald-700"></strong></span>
+                        </div>
+                    </div>
+                    <div class="text-2xl font-black text-slate-900">
+                        <span id="detail-price"></span> <span class="text-xs font-bold text-slate-500">ج.م</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2.5">
+                    <p id="detail-desc" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
+                    <div class="pt-2.5 border-t border-slate-200 flex items-center justify-between flex-wrap gap-2">
+                        <span class="text-xs font-bold text-slate-500"><i class="fa-solid fa-phone text-blue-600 ml-1"></i> رقم هاتف البائع:</span>
+                        <span id="detail-owner-phone" class="text-sm font-black text-blue-700 tracking-wide" dir="ltr"></span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <h4 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                            <i class="fa-solid fa-route text-emerald-400"></i>
+                            مسار المترو من محطتك لمحطة البائع
+                        </h4>
+                        <div class="flex gap-2 text-xs">
+                            <span class="bg-white/10 px-2.5 py-1 rounded-lg"><strong id="route-stops">0</strong> محطة</span>
+                            <span class="bg-white/10 px-2.5 py-1 rounded-lg"><strong id="route-time">0</strong> دقيقة</span>
+                            <span class="bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-lg font-extrabold">التذكرة: <strong id="route-price">0</strong> ج.م</span>
+                        </div>
+                    </div>
+                    <div id="route-steps" class="space-y-2.5 text-sm"></div>
+                </div>
+
+                <div class="flex flex-wrap gap-2.5 pt-1">
+                    <a id="detail-call-btn" href="#" class="flex-1 min-w-[120px] bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-phone"></i>
+                        <span>اتصال مباشر</span>
+                    </a>
+                    <a id="detail-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-[120px] bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-brands fa-whatsapp text-lg"></i>
+                        <span>واتساب</span>
+                    </a>
+                    <button type="button" id="detail-delete-btn" onclick="requestDeleteAd(currentViewingAd ? currentViewingAd.id : null, true)"
+                        class="hidden px-5 py-3 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 hover:border-red-600 font-bold rounded-xl transition flex items-center justify-center gap-2 text-sm cursor-pointer">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span>حذف الإعلان</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. DELETE CONFIRM MODAL -->
+    <div id="delete-confirm-modal" class="fixed inset-0 z-[60] hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 fade-in text-center">
+            <div class="w-16 h-16 rounded-full bg-red-50 text-red-600 flex items-center justify-center text-3xl mx-auto mb-4 border border-red-100">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <h3 class="text-xl font-black text-slate-900 mb-1">تأكيد حذف الإعلان</h3>
+            <p class="text-sm text-slate-500 mb-6">هل أنت متأكد من حذف إعلانك؟ لا يمكن التراجع عن هذه الخطوة.</p>
+            <div class="flex gap-3">
+                <button type="button" id="confirm-delete-btn" onclick="confirmDeleteAd()" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl shadow-md transition cursor-pointer">
+                    نعم، احذف
+                </button>
+                <button type="button" onclick="closeDeleteModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl transition cursor-pointer">
+                    إلغاء
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. SUPABASE CLOUD SETUP & DEBUG MODAL -->
+    <div id="cloud-setup-modal" class="fixed inset-0 z-[100] hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 fade-in my-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-xl font-black text-slate-900">اتصال Supabase التلقائي والتشخيص</h3>
+                    <p class="text-xs text-slate-500">المعمارية تعتمد على Supabase فقط (بدون LocalStorage للإعلانات)</p>
+                </div>
+                <button type="button" onclick="closeCloudSetupModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="cloud-setup-form" class="space-y-3.5">
+                <div>
+                    <label for="supabase-url-input" class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
+                    <input type="text" inputmode="url" id="supabase-url-input" placeholder="https://ecgcveeeqtxkbaupojgx.supabase.co" dir="ltr"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 outline-none text-sm text-left">
+                </div>
+                <div>
+                    <label for="supabase-key-input" class="block text-xs font-bold text-slate-700 mb-1">Supabase Publishable / Anon Key</label>
+                    <input type="text" id="supabase-key-input" placeholder="الصق المفتاح الكامل (sb_publishable_... أو eyJ...)" dir="ltr"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 outline-none text-sm text-left">
+                </div>
+
+                <div id="supabase-debug-box" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 space-y-2">
+                    <div class="font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-bug"></i> تشخيص الاتصال (Debug):</div>
+                    <pre id="supabase-debug-text" class="whitespace-pre-wrap break-all text-[11px] font-mono" dir="ltr"></pre>
+                    <details class="rounded-lg border border-amber-300 bg-white p-2.5 text-[11px] text-slate-700" dir="ltr">
+                        <summary class="cursor-pointer font-bold text-amber-900 flex items-center justify-between gap-2" dir="rtl">
+                            <span>SQL إصلاح صلاحيات جدول listings (42501)</span>
+                            <button type="button" onclick="event.preventDefault(); event.stopPropagation(); copyListingsSql();" class="px-2.5 py-1 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-extrabold cursor-pointer whitespace-nowrap shrink-0">
+                                نسخ SQL
+                            </button>
+                        </summary>
+                        <pre id="listings-sql-code" class="mt-2 overflow-x-auto whitespace-pre font-mono text-[10px] text-left bg-slate-900 text-emerald-300 p-2.5 rounded-lg select-all">create table if not exists public.profiles (
+    device_id text primary key,
+    full_name text not null,
+    phone text not null unique,
+    station text not null default 'السادات',
+    created_at timestamptz not null default now()
+);
+grant usage on schema public to anon;
+grant select, insert, update, delete on table public.listings to anon;
+grant select, insert, update on table public.profiles to anon;
+alter table public.listings enable row level security;
+alter table public.profiles enable row level security;
+drop policy if exists "public_select_listings" on public.listings;
+drop policy if exists "public_insert_listings" on public.listings;
+drop policy if exists "public_delete_listings" on public.listings;
+create policy "public_select_listings" on public.listings for select to anon using (true);
+create policy "public_insert_listings" on public.listings for insert to anon with check (true);
+alter table public.listings add column if not exists owner_device_id text;
+create policy "public_delete_listings" on public.listings for delete to anon using (true);
+drop policy if exists "public_select_profiles" on public.profiles;
+drop policy if exists "public_insert_profiles" on public.profiles;
+drop policy if exists "public_update_profiles" on public.profiles;
+create policy "public_select_profiles" on public.profiles for select to anon using (true);
+create policy "public_insert_profiles" on public.profiles for insert to anon with check (true);
+create policy "public_update_profiles" on public.profiles for update to anon using (true) with check (true);</pre>
+                    </details>
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl shadow-md transition cursor-pointer">
+                        حفظ ومزامنة
+                    </button>
+                    <button type="button" onclick="clearCloudConfig()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer">
+                        فصل الاتصال
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT: SUPABASE-ONLY AUTO-CONNECT + ONLINE GATE + SPONSOR SLOTS -->
+    <script type="module">
+        import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+        const SUPABASE_URL = 'https://ecgcveeeqtxkbaupojgx.supabase.co';
+        // ملاحظة: المفتاح في الصورة مقطوع (sb_publishable_2PXYcV9HyWN1fcU...) ولا يمكن تخمين باقيه.
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_2PXYcV9HyWN1fcUpP8v8ww_VR-fF0ML';
+
+        const METRO_LINES = {
+            1: {
+                name: "الخط الأول",
+                stations: [
+                    "حلوان", "عين حلوان", "جامعة حلوان", "وادي حوف", "حدائق حلوان",
+                    "المعصرة", "طرة الأسمنت", "كوتسيكا", "طرة البلد", "ثكنات المعادي",
+                    "المعادي", "حدائق المعادي", "دار السلام", "الزهراء", "مار جرجس",
+                    "الملك الصالح", "السيدة زينب", "سعد زغلول", "السادات", "جمال عبد الناصر",
+                    "عرابي", "الشهداء", "غمرة", "الدمرداش", "منشية الصدر",
+                    "كوبري القبة", "حمامات القبة", "سراي القبة", "حدائق الزيتون", "حلمية الزيتون",
+                    "المطرية", "عين شمس", "عزبة النخل", "المرج", "المرج الجديدة"
+                ]
+            },
+            2: {
+                name: "الخط الثاني",
+                stations: [
+                    "المنيب", "ساقية مكي", "أم المصريين", "الجيزة", "فيصل",
+                    "جامعة القاهرة", "الدقي", "الأوبرا", "السادات", "محمد نجيب",
+                    "العتبة", "الشهداء", "مسرة", "روض الفرج", "سانت تريزا",
+                    "الخلفاوي", "المظلات", "كلية الزراعة", "شبرا الخيمة"
+                ]
+            },
+            3: {
+                name: "الخط الثالث",
+                stations: [
+                    "عدلي منصور", "الهايكستب", "عمر بن الخطاب", "قباء", "هشام بركات",
+                    "النزهة", "نادي الشمس", "ألف مسكن", "هليوبوليس", "هارون",
+                    "الأهرام", "كلية البنات", "الاستاد", "أرض المعارض", "العباسية",
+                    "عبده باشا", "الجيش", "باب الشعرية", "العتبة", "جمال عبد الناصر",
+                    "ماسبيرو", "صفاء حجازي", "الكيت كات", "السودان", "إمبابة",
+                    "البوهي", "القومية", "الطريق الدائري", "محور روض الفرج",
+                    "التوفيقية", "وادي النيل", "جامعة الدول", "بولاق الدكرور", "جامعة القاهرة"
+                ]
+            }
+        };
+
+        const metroGraph = {};
+        const stationToLines = {};
+        Object.entries(METRO_LINES).forEach(([lineKey, lineData]) => {
+            const lineNum = Number(lineKey);
+            const list = lineData.stations;
+            for (let i = 0; i < list.length; i++) {
+                const s = list[i];
+                if (!stationToLines[s]) stationToLines[s] = new Set();
+                stationToLines[s].add(lineNum);
+                if (!metroGraph[s]) metroGraph[s] = [];
+                if (i > 0 && !(lineNum === 3 && list[i - 1] === "محور روض الفرج" && s === "التوفيقية")) {
+                    metroGraph[s].push({ station: list[i - 1], line: lineNum, direction: list[0] });
+                }
+                if (i < list.length - 1 && !(lineNum === 3 && s === "محور روض الفرج" && list[i + 1] === "التوفيقية")) {
+                    metroGraph[s].push({ station: list[i + 1], line: lineNum, direction: list[list.length - 1] });
+                }
+            }
+        });
+        metroGraph["الكيت كات"].push({ station: "التوفيقية", line: 3, direction: "جامعة القاهرة" });
+        metroGraph["التوفيقية"].push({ station: "الكيت كات", line: 3, direction: "عدلي منصور" });
+
+        function escapeHtml(value = "") {
+            return String(value).replace(/[&<>"']/g, (ch) => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            }[ch]));
+        }
+
+        function sanitizeImageUrl(url = "") {
+            const trimmed = String(url || "").trim();
+            if (/^(https?:\/\/|data:image\/)/i.test(trimmed)) return trimmed;
+            return "https://placehold.co/600x400/e2e8f0/475569?text=Metro+Market";
+        }
+
+        function normalizeUrl(raw = "") {
+            const clean = String(raw || "").trim().replace(/\s+/g, "");
+            if (!clean) return "";
+            return (/^https?:\/\//i.test(clean) ? clean : "https://" + clean).replace(/\/+$/, "");
+        }
+
+        function populateStationSelect(selectId, selectedStation) {
+            const select = document.getElementById(selectId);
+            if (!select) return;
+            select.innerHTML = "";
+            const added = new Set();
+            Object.entries(METRO_LINES).forEach(([, lineData]) => {
+                const group = document.createElement("optgroup");
+                group.label = lineData.name;
+                lineData.stations.forEach(station => {
+                    if (added.has(station)) return;
+                    added.add(station);
+                    const opt = document.createElement("option");
+                    opt.value = station;
+                    opt.textContent = stationToLines[station].size > 1 ? `${station} (محطة تحويل)` : station;
+                    if (station === selectedStation) opt.selected = true;
+                    group.appendChild(opt);
+                });
+                select.appendChild(group);
+            });
+            if (selectedStation) select.value = selectedStation;
+        }
+
+        function findMetroRoute(start, end) {
+            if (start === end) return { sameStation: true, stops: 0, time: 0, price: 0, segments: [] };
+            const queue = [{ station: start, path: [] }];
+            const visited = new Set([start]);
+            while (queue.length > 0) {
+                const { station, path } = queue.shift();
+                for (const edge of (metroGraph[station] || [])) {
+                    const nextPath = [...path, { from: station, to: edge.station, line: edge.line, direction: edge.direction }];
+                    if (edge.station === end) {
+                        const stops = nextPath.length;
+                        const time = Math.max(3, stops * 3);
+                        const price = stops > 23 ? 20 : stops >= 17 ? 15 : stops >= 10 ? 10 : 8;
+                        const segments = [];
+                        nextPath.forEach(edgeItem => {
+                            const last = segments[segments.length - 1];
+                            if (last && last.line === edgeItem.line) { last.to = edgeItem.to; last.count += 1; }
+                            else segments.push({ ...edgeItem, count: 1 });
+                        });
+                        return { sameStation: false, stops, time, price, segments };
+                    }
+                    if (!visited.has(edge.station)) { visited.add(edge.station); queue.push({ station: edge.station, path: nextPath }); }
+                }
+            }
+            return { sameStation: true, stops: 0, time: 0, price: 0, segments: [] };
+        }
+
+        
+        const DEVICE_ID_STORAGE_KEY = "metro_market_device_id_v1";
+        const PROFILE_CACHE_KEY = "metro_market_saved_profile_v1";
+
+        function getOrCreateDeviceId() {
+            let devId = "";
+            try {
+                devId = localStorage.getItem(DEVICE_ID_STORAGE_KEY) || "";
+                if (!devId) {
+                    const raw = [
+                        navigator.userAgent || "",
+                        navigator.platform || "",
+                        navigator.language || "",
+                        screen?.width || 0,
+                        screen?.height || 0,
+                        Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+                        crypto?.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)
+                    ].join("|");
+                    devId = "dev_" + btoa(unescape(encodeURIComponent(raw))).replace(/[^a-zA-Z0-9]/g, "").slice(0, 32);
+                    localStorage.setItem(DEVICE_ID_STORAGE_KEY, devId);
+                }
+            } catch (_) {
+                devId = "dev_session_" + (navigator.platform || "web").replace(/[^a-zA-Z0-9]/g, "").slice(0, 16);
+            }
+            return devId;
+        }
+
+        const deviceId = getOrCreateDeviceId();
+        let lockedDeviceProfile = null;
+        let manualExitToSignup = false;
+
+        function saveCachedProfile(profile) {
+            try {
+                if (profile) {
+                    localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify({
+                        device_id: profile.device_id || deviceId,
+                        full_name: profile.full_name || "",
+                        phone: profile.phone || "",
+                        station: profile.station || "السادات"
+                    }));
+                }
+            } catch (_) {}
+        }
+
+        function loadCachedProfile() {
+            try {
+                const raw = localStorage.getItem(PROFILE_CACHE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.phone) return parsed;
+            } catch (_) {}
+            return null;
+        }
+
+        function applyLockedProfileToAuthForm(profile) {
+            lockedDeviceProfile = profile || null;
+            const notice = document.getElementById("device-lock-notice");
+            const noticeText = document.getElementById("device-lock-text");
+            const banner = document.getElementById("auto-resume-banner");
+            const bannerText = document.getElementById("auto-resume-text");
+            const nameInput = document.getElementById("auth-name");
+            const phoneInput = document.getElementById("auth-phone");
+            const stationSelect = document.getElementById("auth-station");
+            if (!profile) {
+                if (notice) notice.classList.add("hidden");
+                if (banner) banner.classList.add("hidden");
+                if (nameInput) { nameInput.readOnly = false; nameInput.classList.remove("bg-slate-100"); }
+                if (phoneInput) { phoneInput.readOnly = false; phoneInput.classList.remove("bg-slate-100"); }
+                return;
+            }
+            saveCachedProfile(profile);
+            if (nameInput) {
+                nameInput.value = profile.full_name || "";
+                nameInput.readOnly = true;
+                nameInput.classList.add("bg-slate-100");
+            }
+            if (phoneInput) {
+                phoneInput.value = profile.phone || "";
+                phoneInput.readOnly = true;
+                phoneInput.classList.add("bg-slate-100");
+            }
+            if (stationSelect && profile.station) {
+                populateStationSelect("auth-station", profile.station);
+            }
+            if (notice && noticeText) {
+                noticeText.textContent = `حسابك الأصلي محفوظ على هذا الجهاز والسيرفر (${profile.full_name} - ${profile.phone}). لا تحتاج لإعادة إنشاء حساب.`;
+                notice.classList.remove("hidden");
+            }
+            if (banner && bannerText) {
+                bannerText.textContent = `حسابك جاهز: ${profile.full_name} (${profile.phone})`;
+                banner.classList.remove("hidden");
+            }
+        }
+
+        function activateUserFromProfile(profile, showWelcome = false) {
+            if (!profile) return;
+            saveCachedProfile(profile);
+            applyLockedProfileToAuthForm(profile);
+            currentUser = {
+                name: profile.full_name,
+                phone: profile.phone,
+                station: profile.station || "السادات",
+                deviceId: profile.device_id || deviceId
+            };
+            manualExitToSignup = false;
+            enterMainApp();
+            if (showWelcome) {
+                showToast(`مرحباً بك مجدداً يا ${currentUser.name}`, "success");
+            }
+        }
+
+        window.resumeSavedProfileNow = async function() {
+            const serverProfile = await fetchDeviceProfileFromServer();
+            const profile = serverProfile || loadCachedProfile();
+            if (profile) {
+                activateUserFromProfile(profile, true);
+            }
+        };
+
+        async function fetchDeviceProfileFromServer() {
+            if (!supabase || !navigator.onLine) return loadCachedProfile();
+            const { data, error } = await supabase
+                .from("profiles")
+                .select("*")
+                .eq("device_id", deviceId)
+                .maybeSingle();
+            if (error) {
+                console.warn("[MetroMarket Debug] Profile lookup:", error);
+                return loadCachedProfile();
+            }
+            if (data) {
+                saveCachedProfile(data);
+                return data;
+            }
+            const cached = loadCachedProfile();
+            if (cached && cached.phone) {
+                const { data: byPhone } = await supabase
+                    .from("profiles")
+                    .select("*")
+                    .eq("phone", cached.phone)
+                    .maybeSingle();
+                if (byPhone) {
+                    saveCachedProfile(byPhone);
+                    return byPhone;
+                }
+            }
+            return null;
+        }
+
+        async function registerOrVerifyDeviceProfile(name, phone, station) {
+            const existingCached = loadCachedProfile();
+            if (existingCached && existingCached.phone) {
+                return { ok: true, profile: existingCached };
+            }
+
+            const localProfile = {
+                device_id: deviceId,
+                full_name: name,
+                phone,
+                station
+            };
+            saveCachedProfile(localProfile);
+
+            if (!supabase || !navigator.onLine) {
+                return { ok: true, profile: localProfile };
+            }
+
+            try {
+                const { data: existingByDevice } = await supabase
+                    .from("profiles")
+                    .select("*")
+                    .eq("device_id", deviceId)
+                    .maybeSingle();
+                if (existingByDevice && existingByDevice.phone) {
+                    saveCachedProfile(existingByDevice);
+                    return { ok: true, profile: existingByDevice };
+                }
+
+                const { data: existingByPhone } = await supabase
+                    .from("profiles")
+                    .select("*")
+                    .eq("phone", phone)
+                    .maybeSingle();
+                if (existingByPhone && existingByPhone.phone) {
+                    saveCachedProfile(existingByPhone);
+                    return { ok: true, profile: existingByPhone };
+                }
+
+                const { data: inserted, error: insErr } = await supabase
+                    .from("profiles")
+                    .insert([localProfile])
+                    .select()
+                    .maybeSingle();
+
+                if (!insErr && inserted) {
+                    saveCachedProfile(inserted);
+                    return { ok: true, profile: inserted };
+                }
+                const { data: upserted } = await supabase
+                    .from("profiles")
+                    .upsert([localProfile], { onConflict: "device_id" })
+                    .select()
+                    .maybeSingle();
+                if (upserted) {
+                    saveCachedProfile(upserted);
+                    return { ok: true, profile: upserted };
+                }
+            } catch (_) {
+                // Keep local profile so user is never blocked by profiles table/RLS
+            }
+
+            return { ok: true, profile: localProfile };
+        }
+
+        let currentUser = null;
+        let ads = [];
+        let activeCategory = "الكل";
+        let uploadedImageDataUrl = "";
+        let currentViewingAd = null;
+        let pendingDeleteAdId = null;
+        let closeDetailOnDelete = false;
+
+        let runtimeUrl = normalizeUrl(SUPABASE_URL);
+        let runtimeKey = String(SUPABASE_PUBLISHABLE_KEY || "").trim();
+        let supabase = null;
+        let cloudConnected = false;
+        let realtimeChannel = null;
+
+        function setOfflineGate(show, message = "") {
+            const gate = document.getElementById("offline-gate");
+            const msg = document.getElementById("offline-gate-message");
+            if (msg && message) msg.textContent = message;
+            if (gate) gate.classList.toggle("hidden", !show);
+        }
+
+        function setDebugInfo(msg) {
+            const box = document.getElementById("supabase-debug-box");
+            const txt = document.getElementById("supabase-debug-text");
+            if (!box || !txt) return;
+            if (!msg) {
+                box.classList.add("hidden");
+                txt.textContent = "";
+            } else {
+                box.classList.remove("hidden");
+                txt.textContent = msg;
+            }
+        }
+
+        function updateCloudBadge(connected, label) {
+            cloudConnected = connected;
+            const badge = document.getElementById("cloud-status-badge");
+            const mobileBtn = document.getElementById("mobile-cloud-btn");
+            if (badge) {
+                badge.className = connected
+                    ? "hidden sm:inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 cursor-pointer hover:opacity-90 transition"
+                    : "hidden sm:inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 cursor-pointer hover:opacity-90 transition";
+                badge.innerHTML = connected
+                    ? `<i class="fa-solid fa-cloud-check"></i><span>${escapeHtml(label || "Supabase: متصل")}</span>`
+                    : `<i class="fa-solid fa-wifi"></i><span>${escapeHtml(label || "Supabase: بانتظار الربط")}</span>`;
+            }
+            if (mobileBtn) {
+                mobileBtn.className = connected
+                    ? "sm:hidden w-9 h-9 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center transition cursor-pointer"
+                    : "sm:hidden w-9 h-9 rounded-full bg-red-50 text-red-600 border border-red-200 flex items-center justify-center transition cursor-pointer";
+            }
+        }
+
+
+        let lastDebugReport = null;
+
+        async function runSupabaseDiagnostics(url, key) {
+            const startedAt = performance.now();
+            const report = {
+                timestamp: new Date().toISOString(),
+                online: navigator.onLine,
+                url,
+                hasKey: Boolean(key),
+                keyPrefix: key ? key.slice(0, 18) + "..." : "(empty)",
+                healthCheck: null,
+                listingsSelect: null,
+                latencyMs: 0
+            };
+
+            if (!navigator.onLine) {
+                report.healthCheck = "OFFLINE";
+                lastDebugReport = report;
+                return report;
+            }
+
+            if (!url || !key) {
+                report.healthCheck = "MISSING_KEY (truncated in screenshot: sb_publishable_2PXYcV9HyWN1fcU...)";
+                lastDebugReport = report;
+                return report;
+            }
+
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 7000);
+                const res = await fetch(`${url}/rest/v1/listings?select=id&limit=1`, {
+                    method: "GET",
+                    headers: {
+                        "apikey": key,
+                        "Authorization": `Bearer ${key}`
+                    },
+                    signal: controller.signal
+                });
+                clearTimeout(timer);
+                const body = await res.text().catch(() => "");
+                report.latencyMs = Math.round(performance.now() - startedAt);
+                report.healthCheck = res.ok ? "OK" : `HTTP_${res.status}`;
+                report.listingsSelect = res.ok ? "READ_OK" : body.slice(0, 300);
+            } catch (err) {
+                report.latencyMs = Math.round(performance.now() - startedAt);
+                report.healthCheck = "NETWORK_ERROR";
+                report.listingsSelect = err?.name === "AbortError" ? "TIMEOUT_7000ms" : (err?.message || String(err));
+            }
+
+            lastDebugReport = report;
+            console.log("[MetroMarket Diagnostics]", report);
+            return report;
+        }
+
+
+        async function verifySupabaseConnection(url, key) {
+            if (!navigator.onLine) {
+                setDebugInfo("OFFLINE: navigator.onLine is false");
+                return false;
+            }
+            const cleanUrl = normalizeUrl(url);
+            const cleanKey = String(key || "").trim();
+            if (!cleanUrl || !cleanKey) {
+                setDebugInfo("MISSING_CREDENTIALS: URL or publishable/anon key is missing");
+                return false;
+            }
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 8000);
+                const res = await fetch(`${cleanUrl}/rest/v1/listings?select=id&limit=1`, {
+                    method: "GET",
+                    headers: {
+                        "apikey": cleanKey,
+                        "Authorization": `Bearer ${cleanKey}`
+                    },
+                    signal: controller.signal
+                });
+                clearTimeout(timer);
+                if (!res.ok) {
+                    const txt = await res.text().catch(() => "");
+                    const hint = res.status === 401 || txt.includes("42501") ? "\nالحل: شغّل SQL الصلاحيات الموجود بالأسفل في Supabase SQL Editor." : "";
+                    setDebugInfo(`HTTP ${res.status}: ${txt.slice(0, 260)}${hint}`);
+                    return false;
+                }
+                return true;
+            } catch (err) {
+                const reason = err?.name === "AbortError" ? "TIMEOUT_8000ms" : (err?.message || String(err));
+                setDebugInfo(`Fetch Error: ${reason}`);
+                return false;
+            }
+        }
+
+        async function connectSupabase(url, key, showErrorToast = false) {
+            const cleanUrl = normalizeUrl(url);
+            const cleanKey = String(key || "").trim();
+
+            if (!navigator.onLine) {
+                supabase = null;
+                ads = [];
+                cloudConnected = false;
+                updateCloudBadge(false, "بدون نت");
+                setOfflineGate(true, "مفيش نت! لازم يتوصل بالنت عشان يتصل بسيرفرات Supabase.");
+                renderListings();
+                return;
+            }
+
+            setOfflineGate(false);
+
+            if (!cleanUrl || !cleanKey) {
+                supabase = null;
+                ads = [];
+                setDebugInfo(
+                    "الرابط موجود: " + (cleanUrl || "غير محدد") + "\n" +
+                    "المفتاح الكامل مش ظاهر في الصورة (مقطوع عند sb_publishable_2PXYcV9HyWN1fcU...).\n" +
+                    "الصق المفتاح الكامل من Supabase -> Project Settings -> API ثم اضغط حفظ ومزامنة."
+                );
+                updateCloudBadge(false, "Supabase: محتاج المفتاح الكامل");
+                renderListings();
+                return;
+            }
+
+            runtimeUrl = cleanUrl;
+            runtimeKey = cleanKey;
+            console.log("[MetroMarket Debug] Auto-connecting to Supabase:", runtimeUrl);
+            try {
+                supabase = createClient(runtimeUrl, runtimeKey, {
+                    auth: { persistSession: false, autoRefreshToken: false }
+                });
+                const ok = await verifySupabaseConnection(cleanUrl, cleanKey);
+                if (!ok) {
+                    cloudConnected = false;
+                    updateCloudBadge(false, "Supabase: فشل التحقق");
+                    renderListings();
+                    return;
+                }
+                const diag = await runSupabaseDiagnostics(cleanUrl, cleanKey);
+                if (diag.healthCheck !== "OK") {
+                    cloudConnected = false;
+                    setDebugInfo(JSON.stringify(diag, null, 2));
+                    updateCloudBadge(false, "Supabase: فشل التحقق");
+                    renderListings();
+                    return;
+                }
+                await fetchListingsFromCloud(showErrorToast);
+                subscribeRealtime();
+            } catch (err) {
+                console.error("[MetroMarket Debug] createClient error:", err);
+                setDebugInfo("Client Error: " + (err?.message || String(err)));
+                updateCloudBadge(false, "Supabase: خطأ تهيئة");
+                setOfflineGate(true, "حدث خطأ أثناء الاتصال بسيرفرات Supabase.");
+            }
+        }
+
+        function subscribeRealtime() {
+            if (!supabase || !navigator.onLine) return;
+            if (realtimeChannel) {
+                supabase.removeChannel(realtimeChannel);
+                realtimeChannel = null;
+            }
+            realtimeChannel = supabase
+                .channel("public-listings-realtime")
+                .on("postgres_changes", { event: "*", schema: "public", table: "listings" }, () => {
+                    fetchListingsFromCloud(false);
+                })
+                .subscribe();
+        }
+
+        async function fetchListingsFromCloud(showErrorToast = false) {
+            if (!supabase) return;
+            if (!navigator.onLine) {
+                setOfflineGate(true, "حدث خطأ: انقطع الاتصال بالإنترنت أثناء جلب الإعلانات.");
+                return;
+            }
+
+            const { data, error } = await supabase
+                .from("listings")
+                .select("*")
+                .order("created_at", { ascending: false });
+
+            if (error) {
+                console.error("[MetroMarket Debug] Select listings error:", error);
+                ads = [];
+                setDebugInfo(`Select Error [${error.code || "ERR"}]: ${error.message || ""}${error.hint ? "\nHint: " + error.hint : ""}`);
+                updateCloudBadge(false, "Supabase: خطأ اتصال");
+                renderListings();
+                if (showErrorToast) showToast(`حدث خطأ: ${error.message || "تعذر الاتصال بـ Supabase"}`, "error");
+                return;
+            }
+            setDebugInfo("");
+            setOfflineGate(false);
+            console.log("[MetroMarket Debug] Loaded listings:", (data || []).length);
+
+            ads = (data || []).map(r => ({
+                id: String(r.id),
+                title: r.title || "",
+                category: r.category || "أخرى",
+                price: Number(r.price) || 0,
+                station: r.station || "",
+                desc: r.description || "",
+                img: sanitizeImageUrl(r.image_url),
+                ownerName: r.owner_name || "مستخدم",
+                ownerPhone: r.owner_phone || "",
+                ownerDeviceId: r.owner_device_id || ""
+            }));
+            updateCloudBadge(true, "Supabase: متصل");
+            renderListings();
+        }
+
+        window.retrySupabaseConnection = async function() {
+            await connectSupabase(runtimeUrl, runtimeKey, true);
+        };
+
+        window.addEventListener("offline", () => {
+            supabase = null;
+            ads = [];
+            cloudConnected = false;
+            updateCloudBadge(false, "بدون نت");
+            setOfflineGate(true, "مفيش نت! لازم يتوصل بالنت عشان يتصل بسيرفرات Supabase.");
+            renderListings();
+        });
+
+        window.addEventListener("online", async () => {
+            showToast("عاد الاتصال بالإنترنت — جاري الاتصال بـ Supabase...", "success");
+            const cachedProfileOnLoad = loadCachedProfile();
+            if (cachedProfileOnLoad && !currentUser) {
+                activateUserFromProfile(cachedProfileOnLoad, false);
+            }
+            await connectSupabase(runtimeUrl, runtimeKey, false);
+            const existingProfile = await fetchDeviceProfileFromServer();
+            if (existingProfile) {
+                applyLockedProfileToAuthForm(existingProfile);
+                if (!currentUser) {
+                    activateUserFromProfile(existingProfile, false);
+                }
+            }
+        });
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            populateStationSelect("auth-station", "السادات");
+            populateStationSelect("header-station-select", "السادات");
+            populateStationSelect("sell-station", "السادات");
+            renderListings();
+
+            document.querySelectorAll(".cat-pill").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    document.querySelectorAll(".cat-pill").forEach(b => {
+                        b.className = "cat-pill whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer";
+                    });
+                    btn.className = "cat-pill active whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition bg-slate-900 text-white shadow-sm cursor-pointer";
+                    activeCategory = btn.dataset.cat;
+                    renderListings();
+                });
+            });
+
+            // 1) Instant local profile resume so user never re-enters details on reopen
+            const cachedProfile = loadCachedProfile();
+            if (cachedProfile && cachedProfile.phone) {
+                activateUserFromProfile(cachedProfile, false);
+            } else {
+                document.getElementById("auth-screen").classList.remove("hidden");
+                document.getElementById("main-app").classList.add("hidden");
+            }
+
+            // 2) Connect to Supabase & sync profile from server
+            await connectSupabase(runtimeUrl, runtimeKey, false);
+            const serverProfile = await fetchDeviceProfileFromServer();
+            if (serverProfile && serverProfile.phone) {
+                activateUserFromProfile(serverProfile, false);
+            }
+        });
+
+        document.getElementById("auth-form").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const name = document.getElementById("auth-name").value.trim();
+            const phone = document.getElementById("auth-phone").value.trim();
+            const station = document.getElementById("auth-station").value;
+
+            const result = await registerOrVerifyDeviceProfile(name, phone, station);
+            const profile = result.profile || { device_id: deviceId, full_name: name, phone, station };
+            activateUserFromProfile(profile, true);
+        });
+
+        function enterMainApp() {
+            document.getElementById("auth-screen").classList.add("hidden");
+            document.getElementById("main-app").classList.remove("hidden");
+            document.getElementById("header-user-name").textContent = currentUser.name;
+            populateStationSelect("header-station-select", currentUser.station);
+            populateStationSelect("sell-station", currentUser.station);
+            renderListings();
+        }
+
+        window.changeUserStation = function(newStation) {
+            if (!currentUser) return;
+            currentUser.station = newStation;
+            showToast(`تم تغيير محطتك إلى: ${newStation}`, "success");
+        };
+
+        window.logoutUser = async function() {
+            const profile = (await fetchDeviceProfileFromServer()) || loadCachedProfile();
+            if (profile) {
+                activateUserFromProfile(profile, false);
+                showToast("حسابك الأصلي ثابت على هذا الجهاز", "info");
+            }
+        };
+
+        window.openCloudSetupModal = function() {
+            document.getElementById("supabase-url-input").value = runtimeUrl || SUPABASE_URL;
+            document.getElementById("supabase-key-input").value = runtimeKey || "";
+            const debugTxt = document.getElementById("supabase-debug-text");
+            if (debugTxt && debugTxt.textContent.trim()) {
+                document.getElementById("supabase-debug-box").classList.remove("hidden");
+            }
+            document.getElementById("cloud-setup-modal").classList.remove("hidden");
+        };
+
+        window.closeCloudSetupModal = function() {
+            document.getElementById("cloud-setup-modal").classList.add("hidden");
+        };
+
+        window.clearCloudConfig = function() {
+            runtimeKey = "";
+            supabase = null;
+            ads = [];
+            updateCloudBadge(false, "Supabase: بانتظار الربط");
+            renderListings();
+            closeCloudSetupModal();
+            showToast("تم فصل الاتصال بـ Supabase", "info");
+        };
+
+        document.getElementById("cloud-setup-form").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const url = normalizeUrl(document.getElementById("supabase-url-input").value);
+            const key = document.getElementById("supabase-key-input").value.trim();
+            closeCloudSetupModal();
+            await connectSupabase(url, key, true);
+        });
+
+        window.syncSearch = function(val) {
+            document.getElementById("search-input").value = val;
+            renderListings();
+        };
+
+        window.resetFilters = function() {
+            activeCategory = "الكل";
+            document.getElementById("search-input").value = "";
+            document.getElementById("search-input-mobile").value = "";
+            const allBtn = document.querySelector('.cat-pill[data-cat="الكل"]');
+            if (allBtn) {
+                document.querySelectorAll(".cat-pill").forEach(b => {
+                    b.className = "cat-pill whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer";
+                });
+                allBtn.className = "cat-pill active whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition bg-slate-900 text-white shadow-sm cursor-pointer";
+            }
+            renderListings();
+        };
+
+        function isAdOwner(ad) {
+            if (!ad || !currentUser) return false;
+            const samePhone = Boolean(currentUser.phone && ad.ownerPhone && currentUser.phone === ad.ownerPhone);
+            const activeDeviceId = currentUser.deviceId || deviceId;
+            if (ad.ownerDeviceId) {
+                return samePhone && ad.ownerDeviceId === activeDeviceId;
+            }
+            return samePhone;
+        }
+
+        function renderListings() {
+            const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
+            const grid = document.getElementById("listings-grid");
+            const emptyState = document.getElementById("empty-state");
+            document.getElementById("header-ads-count").textContent = String(ads.length);
+            document.getElementById("mobile-ads-count").textContent = String(ads.length);
+
+            const filtered = ads.filter(ad => {
+                const matchCat = activeCategory === "الكل" || ad.category === activeCategory;
+                const matchQuery = !query ||
+                    ad.title.toLowerCase().includes(query) ||
+                    ad.desc.toLowerCase().includes(query) ||
+                    ad.station.toLowerCase().includes(query) ||
+                    (ad.ownerPhone && ad.ownerPhone.includes(query));
+                return matchCat && matchQuery;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = "";
+                document.getElementById("empty-reset-btn").classList.toggle("hidden", ads.length === 0);
+                emptyState.classList.remove("hidden");
+                return;
+            }
+
+            emptyState.classList.add("hidden");
+            const renderSponsorCard = (slotNum) => `
+                <article class="bg-gradient-to-br from-amber-50 via-white to-orange-50 rounded-2xl border-2 border-dashed border-amber-300 overflow-hidden shadow-sm flex flex-col items-center justify-center text-center p-6 min-h-[300px]">
+                    <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mb-3 border border-amber-200">
+                        <i class="fa-solid fa-bullhorn"></i>
+                    </div>
+                    <span class="text-[11px] font-extrabold text-amber-700 bg-amber-100 px-3 py-1 rounded-full mb-2">مساحة إعلانية • راعي #${slotNum}</span>
+                    <h3 class="font-black text-slate-800 text-base mb-1">مكان مخصص لإعلان راعي</h3>
+                    <p class="text-xs text-slate-500 max-w-[200px] leading-relaxed">يمكنك وضع إعلانك أو رعايتك هنا لتصل لكل زوار مترو ماركت.</p>
+                </article>`;
+
+            const cardsHtml = [];
+            filtered.forEach((ad, index) => {
+                const isOwner = isAdOwner(ad);
+                const deleteBtnHtml = isOwner
+                    ? `<button type="button" onclick="event.stopPropagation(); requestDeleteAd('${escapeHtml(ad.id)}', false)" title="حذف إعلانك"
+                        class="px-3 py-2.5 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 hover:border-red-600 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer">
+                        <i class="fa-solid fa-trash-can"></i><span>حذف</span>
+                       </button>`
+                    : "";
+                cardsHtml.push(`
+                <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl transition flex flex-col">
+                    <div class="relative h-48 bg-slate-100 overflow-hidden">
+                        <img src="${escapeHtml(sanitizeImageUrl(ad.img))}" alt="${escapeHtml(ad.title)}" onerror="this.src='https://placehold.co/600x400/e2e8f0/475569?text=Metro+Market'" class="w-full h-full object-cover">
+                        <span class="absolute top-3 right-3 bg-white/95 text-blue-700 text-[11px] font-bold px-2.5 py-1 rounded-full shadow">${escapeHtml(ad.category)}</span>
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col">
+                        <h3 class="font-extrabold text-slate-900 text-base line-clamp-1 mb-1">${escapeHtml(ad.title)}</h3>
+                        <div class="text-xl font-black text-slate-900 mb-2">${Number(ad.price).toLocaleString()} <span class="text-xs font-bold text-slate-500">ج.م</span></div>
+                        <p class="text-xs text-slate-500 line-clamp-2 mb-2">${escapeHtml(ad.desc)}</p>
+                        <div class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-100 rounded-lg px-2.5 py-1.5 mb-3 flex items-center justify-between">
+                            <span><i class="fa-solid fa-phone ml-1"></i> الهاتف:</span>
+                            <span dir="ltr">${escapeHtml(ad.ownerPhone)}</span>
+                        </div>
+                        <div class="mt-auto pt-3 border-t border-slate-100 space-y-2.5">
+                            <div class="flex items-center justify-between text-xs text-slate-600">
+                                <span class="truncate"><i class="fa-regular fa-user text-slate-400 ml-1"></i>${escapeHtml(ad.ownerName)}</span>
+                                <span class="font-bold text-emerald-700 shrink-0"><i class="fa-solid fa-location-dot ml-1"></i>${escapeHtml(ad.station)}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="openDetailModal('${escapeHtml(ad.id)}')" class="flex-1 bg-slate-900 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-train-subway"></i><span>التفاصيل والمسار</span>
+                                </button>
+                                ${deleteBtnHtml}
+                            </div>
+                        </div>
+                    </div>
+                </article>`);
+                if ((index + 1) % 5 === 0) {
+                    cardsHtml.push(renderSponsorCard(Math.floor((index + 1) / 5)));
+                }
+            });
+            grid.innerHTML = cardsHtml.join("");
+        }
+
+        window.openSellModal = function() {
+            if (!navigator.onLine) {
+                setOfflineGate(true, "حدث خطأ: لا يوجد اتصال بالإنترنت لنشر الإعلانات.");
+                return;
+            }
+            if (!supabase || !cloudConnected) {
+                openCloudSetupModal();
+                showToast("اربط Supabase أولاً لنشر الإعلانات للجميع", "error");
+                return;
+            }
+            populateStationSelect("sell-station", currentUser ? currentUser.station : "السادات");
+            document.getElementById("sell-modal").classList.remove("hidden");
+        };
+
+        window.closeSellModal = function() {
+            document.getElementById("sell-modal").classList.add("hidden");
+        };
+
+        window.handleImageUpload = function(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                uploadedImageDataUrl = e.target.result || "";
+                const box = document.getElementById("image-preview-box");
+                box.innerHTML = "";
+                const img = document.createElement("img");
+                img.src = sanitizeImageUrl(uploadedImageDataUrl);
+                img.className = "w-full h-full object-cover";
+                box.appendChild(img);
+            };
+            reader.readAsDataURL(file);
+        };
+
+        document.getElementById("sell-form").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            if (!navigator.onLine) {
+                setOfflineGate(true, "حدث خطأ: انقطع الإنترنت أثناء نشر الإعلان.");
+                return;
+            }
+            if (!currentUser || !supabase) return;
+            const btn = document.getElementById("sell-submit-btn");
+            btn.disabled = true;
+            const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+            const payload = {
+                id,
+                title: document.getElementById("sell-title").value.trim(),
+                category: document.getElementById("sell-category").value,
+                price: Number(document.getElementById("sell-price").value),
+                station: document.getElementById("sell-station").value,
+                description: document.getElementById("sell-desc").value.trim(),
+                image_url: sanitizeImageUrl(uploadedImageDataUrl),
+                owner_name: currentUser.name,
+                owner_phone: currentUser.phone,
+                owner_device_id: currentUser.deviceId || deviceId
+            };
+
+            let { error } = await supabase.from("listings").insert([payload]);
+
+            // Fallback if `owner_device_id` column hasn't been added to Supabase `listings` table yet
+            let usedLegacyFallback = false;
+            if (error && /owner_device_id/i.test(error.message || "")) {
+                const legacyPayload = { ...payload };
+                delete legacyPayload.owner_device_id;
+                const retry = await supabase.from("listings").insert([legacyPayload]);
+                error = retry.error;
+                if (!error) usedLegacyFallback = true;
+            }
+
+            btn.disabled = false;
+
+            if (error) {
+                console.error("[MetroMarket Debug] Insert listing error:", error);
+                setDebugInfo(`Insert Error [${error.code || "ERR"}]: ${error.message || ""}${error.hint ? "\nHint: " + error.hint : ""}`);
+                showToast(`حدث خطأ أثناء النشر: ${error.message || "تحقق من سياسات RLS"}`, "error");
+                return;
+            }
+
+            this.reset();
+            uploadedImageDataUrl = "";
+            document.getElementById("image-preview-box").innerHTML = `<i class="fa-regular fa-image text-2xl text-slate-400"></i><span class="text-[10px] text-slate-400 mt-1">معاينة</span>`;
+            closeSellModal();
+            resetFilters();
+            await fetchListingsFromCloud(false);
+            showToast(
+                usedLegacyFallback
+                    ? "تم نشر إعلانك (أضف عمود owner_device_id في Supabase لتفعيل قفل الجهاز)"
+                    : "تم نشر إعلانك على الكلاود العام!",
+                "success"
+            );
+        });
+
+        window.openDetailModal = function(id) {
+            const ad = ads.find(x => x.id === id);
+            if (!ad) return;
+            currentViewingAd = ad;
+            document.getElementById("detail-img").src = sanitizeImageUrl(ad.img);
+            document.getElementById("detail-category").textContent = ad.category;
+            document.getElementById("detail-title").textContent = ad.title;
+            document.getElementById("detail-owner-name").textContent = ad.ownerName;
+            document.getElementById("detail-station").textContent = ad.station;
+            document.getElementById("detail-price").textContent = Number(ad.price).toLocaleString();
+            document.getElementById("detail-desc").textContent = ad.desc;
+            document.getElementById("detail-owner-phone").textContent = ad.ownerPhone;
+
+            const cleanPhone = (ad.ownerPhone || "").replace(/[^0-9]/g, "");
+            const waNumber = cleanPhone.startsWith("0") ? "2" + cleanPhone : cleanPhone;
+            document.getElementById("detail-call-btn").href = `tel:${cleanPhone}`;
+            document.getElementById("detail-whatsapp-btn").href = `https://wa.me/${waNumber}?text=${encodeURIComponent("أهلاً، أنا شفت إعلانك (" + ad.title + ") على مترو ماركت وحابب نتقابل في محطة " + ad.station)}`;
+
+            const delBtn = document.getElementById("detail-delete-btn");
+            delBtn.classList.toggle("hidden", !isAdOwner(ad));
+
+            const route = findMetroRoute(currentUser?.station || ad.station, ad.station);
+            const stepsEl = document.getElementById("route-steps");
+            if (route.sameStation) {
+                document.getElementById("route-stops").textContent = "0";
+                document.getElementById("route-time").textContent = "0";
+                document.getElementById("route-price").textContent = "0";
+                stepsEl.innerHTML = `<div class="bg-emerald-500/20 border border-emerald-400/30 rounded-xl p-3.5 text-emerald-100"><i class="fa-solid fa-circle-check ml-1 text-emerald-400"></i><strong>المنتج في نفس محطتك (${escapeHtml(ad.station)})!</strong></div>`;
+            } else {
+                document.getElementById("route-stops").textContent = String(route.stops);
+                document.getElementById("route-time").textContent = String(route.time);
+                document.getElementById("route-price").textContent = String(route.price);
+                stepsEl.innerHTML = route.segments.map((seg, idx) => {
+                    const lineName = escapeHtml(METRO_LINES[seg.line].name);
+                    const badgeColor = seg.line === 1 ? "bg-blue-600" : seg.line === 2 ? "bg-red-600" : "bg-emerald-600";
+                    return `<div class="flex items-start gap-2.5 bg-white/5 p-3 rounded-xl border border-white/10"><span class="w-6 h-6 rounded-full ${badgeColor} text-white flex items-center justify-center text-xs font-bold shrink-0">${idx + 1}</span><div>${idx === 0 ? "اركب من" : "في"} <strong class="text-amber-300">${escapeHtml(seg.from)}</strong> (${lineName} - اتجاه ${escapeHtml(seg.direction)}) لمدة <strong>${seg.count}</strong> محطة حتى <strong class="text-white">${escapeHtml(seg.to)}</strong>.</div></div>`;
+                }).join("");
+            }
+            document.getElementById("detail-modal").classList.remove("hidden");
+        };
+
+        window.closeDetailModal = function() {
+            document.getElementById("detail-modal").classList.add("hidden");
+        };
+
+        window.requestDeleteAd = function(id, fromDetail = false) {
+            const ad = ads.find(x => x.id === id);
+            if (!ad) return;
+            if (!isAdOwner(ad)) {
+                showToast("غير مسموح لك بحذف إعلان مستخدم آخر!", "error");
+                return;
+            }
+            pendingDeleteAdId = id;
+            closeDetailOnDelete = fromDetail;
+            document.getElementById("delete-confirm-modal").classList.remove("hidden");
+        };
+
+        window.closeDeleteModal = function() {
+            pendingDeleteAdId = null;
+            closeDetailOnDelete = false;
+            document.getElementById("delete-confirm-modal").classList.add("hidden");
+        };
+
+        window.confirmDeleteAd = async function() {
+            if (!navigator.onLine) {
+                setOfflineGate(true, "حدث خطأ: لا يوجد اتصال بالإنترنت لحذف الإعلان.");
+                return;
+            }
+            const ad = ads.find(x => x.id === pendingDeleteAdId);
+            if (!ad || !currentUser || currentUser.phone !== ad.ownerPhone || !supabase) {
+                closeDeleteModal();
+                return;
+            }
+            let delQuery = supabase
+                .from("listings")
+                .delete()
+                .eq("id", ad.id)
+                .eq("owner_phone", currentUser.phone);
+            if (ad.ownerDeviceId) {
+                delQuery = delQuery.eq("owner_device_id", currentUser.deviceId || deviceId);
+            }
+            let { error } = await delQuery;
+            if (error && /owner_device_id/i.test(error.message || "")) {
+                const retryDel = await supabase
+                    .from("listings")
+                    .delete()
+                    .eq("id", ad.id)
+                    .eq("owner_phone", currentUser.phone);
+                error = retryDel.error;
+            }
+
+            if (error) {
+                console.error("[MetroMarket Debug] Delete listing error:", error);
+                setDebugInfo(`Delete Error [${error.code || "ERR"}]: ${error.message || ""}`);
+                showToast(`حدث خطأ أثناء الحذف: ${error.message || "تحقق من سياسات RLS"}`, "error");
+                return;
+            }
+
+            if (closeDetailOnDelete) { closeDetailModal(); currentViewingAd = null; }
+            closeDeleteModal();
+            await fetchListingsFromCloud(false);
+            showToast("تم حذف إعلانك من الكلاود", "info");
+        };
+
+        
+        window.copyListingsSql = async function() {
+            const sqlEl = document.getElementById("listings-sql-code");
+            const sql = sqlEl ? sqlEl.textContent : "";
+            if (!sql) return;
+            try {
+                await navigator.clipboard.writeText(sql);
+                showToast("تم نسخ كود SQL بنجاح", "success");
+            } catch (_) {
+                const ta = document.createElement("textarea");
+                ta.value = sql;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                ta.remove();
+                showToast("تم نسخ كود SQL", "success");
+            }
+        };
+
+        function showToast(msg, type = "info") {
+            const container = document.getElementById("toast-container");
+            const el = document.createElement("div");
+            const bg = type === "success" ? "bg-emerald-600" : type === "error" ? "bg-red-600" : "bg-slate-900";
+            el.className = `${bg} text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-bold fade-in pointer-events-auto`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 300); }, 2500);
+        }
+    </script>
+</body>
+</html>
